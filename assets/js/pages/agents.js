@@ -1,0 +1,1 @@
+render("Agents","Manage reusable agent definitions.",'<p class="prototype-actions"><a class="btn primary" href="agent-builder.html">New agent</a><a class="btn" href="catalog.html">Catalog</a></p><div class="prototype-grid">'+db.read().agents.map(card).join("")+'</div>');

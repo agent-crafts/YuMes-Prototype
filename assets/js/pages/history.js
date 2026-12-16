@@ -1,0 +1,1 @@
+const d=db.read();render("Conversations","Locally stored demo conversation for "+d.employees[0].name,'<section class="panel prototype-chat">'+(d.messages.filter(m=>m.owner===d.employees[0].id).map(m=>'<p><strong>'+esc(m.role)+'</strong> · '+esc(m.text)+'</p>').join("")||'<p>No messages yet.</p>')+link("office","Continue conversation")+'</section>');

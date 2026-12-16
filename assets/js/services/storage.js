@@ -1,0 +1,1 @@
+window.db={read(){try{return JSON.parse(localStorage.getItem("yumes-prototype-v1"))||structuredClone(seed)}catch{return structuredClone(seed)}},write(data){localStorage.setItem("yumes-prototype-v1",JSON.stringify(data))}};window.esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
