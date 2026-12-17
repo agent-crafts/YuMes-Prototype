@@ -114,3 +114,16 @@ body[data-page="skills"] .studio-roster{width:100%;min-width:0}body[data-page="s
 .skill-setting{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
 .skill-feedback{font-size:13px;color:var(--green);margin:0 0 12px}
 @media(max-width:720px){.skill-profile .skill-workspace{grid-template-columns:1fr}.skill-profile .definition-nav{flex-direction:row;overflow-x:auto;max-height:none}.skill-profile .definition-nav button{width:auto;white-space:nowrap}.skill-profile .skill-panel{padding:12px}.skill-summary{gap:6px}.skill-summary>div{padding:8px}.skill-summary dd{font-size:14px}.skill-resource-layout{grid-template-columns:1fr}.skill-resource-tree{border-right:0;border-bottom:1px solid var(--line)}.skill-resource-content{padding:12px}.skill-table-wrap{min-width:0}}
+
+/* Role scope is metadata; assignment remains an agent version choice. */
+.skill-role-fields{border:1px solid var(--line);border-radius:7px;padding:12px;margin:12px 0;min-width:0}
+.skill-role-fields legend{font-size:13px;font-weight:600;padding:0 5px}
+.skill-role-option{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;min-height:30px}
+.skill-role-option input[type=checkbox],.agent-skill-row input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;min-height:0;flex:none}
+.skill-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.skill-card-roles{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.skill-overview-links{margin-top:16px}
+.agent-skill-list{display:grid;gap:8px;margin:14px 0}
+.agent-skill-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:6px}
+.agent-skill-row a{font-weight:600}
+.agent-skill-row p{margin:4px 0 0}
