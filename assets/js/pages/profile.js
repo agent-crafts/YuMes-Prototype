@@ -30,13 +30,36 @@ function drawProfile(){
 
  if(name==="Instructions"){if(selectedVersion==="active"){content.innerHTML='<section class="panel studio-profile-panel"><h2>Instructions</h2><p class="sub">Active version · Read-only</p><pre class="instruction-preview">'+esc(a.instructions||"No instructions configured.")+'</pre></section>'}else renderInstructions(content,a);return}
 
+
  if(name==="Skills"){
-   const editable=selectedVersion==="draft",data=db.read(),catalog=availableSkills(a,data),ids=selectedSkillIds(a,data,editable);
-   const list=editable?catalog:catalog.filter(s=>ids.includes(s.id));
-   content.innerHTML='<section class="panel studio-profile-panel"><div class="studio-profile-panel-heading"><h2>Skills</h2><div class="studio-row-actions"><span class="studio-pill">'+(editable?"Draft":"Active")+'</span>'+(editable?(published?'<button class="btn" type="button" id="view-active-skills">View active</button>':""):'<button class="btn primary" type="button" id="add-agent-skills">'+icon("plus")+'Add skills</button>')+'</div></div><p class="sub">Applicable to '+esc(roleLabel(agentRole(a)))+' · '+(editable?"Select skills for this draft.":"Published skills available to this agent.")+'</p><form id="agent-skills-form">'+(list.length?'<div class="agent-skill-list">'+list.map(s=>'<div class="agent-skill-row">'+(editable?'<input type="checkbox" name="skill" value="'+esc(s.id)+'" aria-label="Assign '+esc(s.name)+'" '+(ids.includes(s.id)?"checked":"")+'>':"")+'<div><a href="skill-profile.html?id='+encodeURIComponent(s.id)+'">'+esc(s.name)+'</a><p class="sub">'+esc(s.description??activeSkill(s).description)+'</p></div></div>').join("")+'</div>':'<p class="sub">'+(editable?"No published skills match this role.":"No skills assigned.")+'</p>')+(editable?'<div class="studio-footer">'+saveButton("Save draft")+'<a class="btn" href="agent-builder.html?id='+encodeURIComponent(a.id)+'">Open version builder</a></div>':"")+'<p role="status" id="agent-skill-status"></p></form></section>';
-   content.querySelector("#add-agent-skills")?.addEventListener("click",()=>{selectedVersion="draft";show("Skills")});
-   content.querySelector("#view-active-skills")?.addEventListener("click",()=>{const chosen=new FormData(content.querySelector("form")).getAll("skill");const saved=selectedSkillIds(a,db.read(),true);if((chosen.length!==saved.length||chosen.some(id=>!saved.includes(id)))&&!confirm("Discard unsaved skill selections?"))return;selectedVersion="active";show("Skills")});
-   if(editable)content.querySelector("form").onsubmit=e=>{e.preventDefault();const fresh=db.read(),item=fresh.agents.find(x=>x.id===a.id),chosen=new FormData(e.target).getAll("skill");item.skillDraftIds=availableSkills(item,fresh).filter(s=>chosen.includes(s.id)).map(s=>s.id);db.write(fresh);a.skillDraftIds=item.skillDraftIds;content.querySelector("#agent-skill-status").textContent="Draft saved. Active skills unchanged."};
+   const editable=selectedVersion==="draft",data=db.read(),ids=selectedSkillIds(a,data,editable);
+   const list=availableSkills(a,data).filter(s=>ids.includes(s.id));
+   content.innerHTML='<section class="panel studio-profile-panel"><div class="studio-profile-panel-heading"><h2>Skills</h2><div class="studio-row-actions"><span class="studio-pill">'+(editable?"Draft":"Active")+'</span>'+(editable&&published?'<button class="btn" type="button" id="view-active-skills">View active</button>':"")+'<button class="btn primary" type="button" id="add-agent-skills">'+icon("plus")+'Add skills</button></div></div><p class="sub">Applicable to '+esc(roleLabel(agentRole(a)))+'</p>'+(list.length?'<div class="agent-skill-list">'+list.map(s=>'<div class="agent-skill-row"><span class="studio-icon">'+icon("memory")+'</span><div><a href="skill-profile.html?id='+encodeURIComponent(s.id)+'">'+esc(s.name)+'</a><p class="sub">'+esc(s.description??activeSkill(s).description)+'</p></div>'+(editable?'<button type="button" class="btn studio-icon-button" data-remove-skill="'+esc(s.id)+'" aria-label="Remove '+esc(s.name)+'" title="Remove skill">'+icon("trash")+'</button>':"")+'</div>').join("")+'</div>':'<p class="sub">No skills assigned.</p>')+(editable?'<div class="studio-footer"><a class="btn" href="agent-builder.html?id='+encodeURIComponent(a.id)+'">Open version builder</a></div>':"")+'<p role="status" id="agent-skill-status"></p></section><dialog class="studio-profile-dialog agent-skill-dialog" id="agent-skill-dialog" aria-labelledby="agent-skill-dialog-title"></dialog>';
+   function saveSelection(chosen){
+     const fresh=db.read(),item=fresh.agents.find(x=>x.id===a.id);if(!item)return false;
+     item.skillDraftIds=availableSkills(item,fresh).filter(s=>chosen.includes(s.id)).map(s=>s.id);
+     db.write(fresh);a.skillDraftIds=item.skillDraftIds;selectedVersion="draft";show("Skills");
+     content.querySelector("#agent-skill-status").textContent="Draft saved. Active skills unchanged.";return true;
+   }
+   function openPicker(){
+     const fresh=db.read(),item=fresh.agents.find(x=>x.id===a.id);if(!item)return;
+     const catalog=availableSkills(item,fresh),chosen=new Set(selectedSkillIds(item,fresh,true)),dialog=content.querySelector("#agent-skill-dialog");
+     dialog.innerHTML='<form class="studio-form"><div class="studio-dialog-heading"><h2 id="agent-skill-dialog-title">Select skills</h2></div><p class="sub">Choose one or more skills for '+esc(roleLabel(agentRole(item)))+'.</p><div class="studio-field"><label class="sr-only" for="agent-skill-search">Search skills</label><input id="agent-skill-search" type="search" placeholder="Search skills…"></div><div class="agent-skill-picker-list" id="agent-skill-options"></div><div class="studio-footer agent-skill-picker-footer"><span class="sub" id="skill-selection-count" role="status"></span><button type="button" class="btn" id="cancel-agent-skills">Cancel</button>'+saveButton("Save draft")+'</div></form>';
+     const search=dialog.querySelector("#agent-skill-search"),options=dialog.querySelector("#agent-skill-options"),count=dialog.querySelector("#skill-selection-count");
+     const updateCount=()=>{count.textContent=chosen.size+" selected"};
+     function drawOptions(){
+       const q=search.value.trim().toLowerCase(),matches=catalog.filter(s=>(s.name+" "+s.description).toLowerCase().includes(q));
+       options.innerHTML=matches.map(s=>'<label class="agent-skill-row agent-skill-option"><input type="checkbox" value="'+esc(s.id)+'" aria-label="'+esc(s.name)+'" '+(chosen.has(s.id)?"checked":"")+'><span><strong>'+esc(s.name)+'</strong><span class="sub">'+esc(s.description??activeSkill(s).description)+'</span></span></label>').join("")||'<p class="sub">'+(catalog.length?"No matching skills.":"No published skills match this role.")+'</p>';
+       options.querySelectorAll("input").forEach(input=>input.onchange=()=>{if(input.checked)chosen.add(input.value);else chosen.delete(input.value);updateCount()});updateCount();
+     }
+     search.oninput=drawOptions;drawOptions();
+     dialog.querySelector("#cancel-agent-skills").onclick=()=>dialog.close();
+     dialog.querySelector("form").onsubmit=e=>{e.preventDefault();dialog.close();saveSelection([...chosen])};
+     dialog.showModal();search.focus();
+   }
+   content.querySelector("#add-agent-skills").onclick=openPicker;
+   content.querySelector("#view-active-skills")?.addEventListener("click",()=>{selectedVersion="active";show("Skills")});
+   content.querySelectorAll("[data-remove-skill]").forEach(button=>button.onclick=()=>saveSelection(ids.filter(id=>id!==button.dataset.removeSkill)));
    return
  }
  if(name==="Models"){renderModels(content,a,selectedVersion==="draft");return}
