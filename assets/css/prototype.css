@@ -33,3 +33,7 @@
 :root { font-family:'Segoe UI',Arial,sans-serif; }
 body,button,input,select,textarea { font-family:inherit; }
 @media (pointer:coarse) { .agent-studio .btn.studio-icon-button,.agent-studio .studio-card-actions .btn.studio-version-button { min-width:44px; min-height:44px; } .agent-studio .studio-card-actions .btn.studio-icon-button { flex-basis:44px; } .agent-studio .studio-field :is(input,select,textarea),.prototype-form :is(input,select,textarea),.prototype-search,.agent-studio .studio-role-filter { min-height:44px; } }
+
+.agent-studio .studio-profile-dialog.studio-playground { width:min(960px,96vw); height:85dvh; border-radius:16px; }
+.agent-studio .studio-profile-dialog.studio-playground.playground-expanded { width:96vw; height:96dvh; }
+@media(max-width:600px){.agent-studio .studio-profile-dialog.studio-playground{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0;}}
