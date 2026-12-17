@@ -1,7 +1,35 @@
-/* Only prototype-specific additions. Original YuMes styles are vendored unchanged. */
-.prototype-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.prototype-card{padding:10px;display:grid;gap:8px;align-content:start}.prototype-form{display:grid;gap:8px;max-width:650px;padding:16px}.prototype-form label{display:grid;gap:4px;font-weight:600}.prototype-form input,.prototype-form select,.prototype-form textarea,.prototype-search{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;background:white;color:var(--ink)}.prototype-notes{padding:12px;margin-top:24px}.prototype-notes textarea{width:100%;min-height:80px}.prototype-actions{display:flex;gap:8px;flex-wrap:wrap}.prototype-banner{margin-bottom:12px}.prototype-chat{min-height:200px;padding:16px;display:grid;gap:12px}.prototype-chat p{padding:10px;background:var(--paper);border-radius:7px;overflow-wrap:anywhere}
-
-/* Match YuMes typography explicitly across the static shell and native controls.
-   Preserve the original monospace treatment for metadata and code. */
-:root { font-family: 'Segoe UI', Arial, sans-serif; }
-body, button, input, select, textarea { font-family: inherit; }
+/* Shared compact prototype components; keep original vendor CSS unchanged. */
+.agent-studio { --studio-padding:16px; --studio-card-padding:10px; --studio-card-gap:8px; --studio-card-control-height:30px; }
+.agent-studio > :not(dialog) + :not(dialog) { margin-block-start:8px; }
+.agent-studio .panel { border-radius:6px; }
+.agent-studio .studio-roster-header { margin-block-end:8px; }
+.agent-studio .studio-roster-header .panelhead { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px; }
+.agent-studio .studio-agent-card { padding:var(--studio-card-padding); min-height:100px; }
+.agent-studio .studio-icon,.agent-studio .tile { width:30px; height:30px; flex:none; border-radius:7px; display:grid; place-items:center; }
+.agent-studio .studio-icon svg,.agent-studio .tile svg { width:18px; height:18px; }
+.agent-studio .btn { border-radius:7px; gap:6px; }
+.agent-studio .btn.studio-icon-button { width:30px; height:30px; min-height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+.agent-studio .studio-card-actions .btn.studio-icon-button { flex:0 0 30px; }
+.agent-studio .studio-card-actions .btn.studio-version-button { height:30px; min-height:30px; }
+.agent-studio .studio-role-filter { min-height:34px; padding:4px 8px; }
+.agent-studio .studio-profile-dialog { border-radius:8px; }
+.agent-studio .studio-profile-dialog .studio-form { padding:16px; }
+.agent-studio .studio-dialog-heading { margin-bottom:12px; }
+.agent-studio .studio-field :is(input,select,textarea) { min-height:34px; padding:6px 8px; box-sizing:border-box; }
+.agent-studio .studio-footer { margin-block-start:12px; padding-block-start:10px; }
+.prototype-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:8px; }
+.prototype-card { padding:10px; display:grid; gap:8px; align-content:start; min-width:0; }
+.prototype-card :is(h2,h3,p) { margin:0; }
+.prototype-card h2,.prototype-card h3 { font-size:16px; }
+.prototype-card .btn { justify-self:start; }
+.prototype-form { display:grid; gap:8px; max-width:650px; padding:16px; }
+.prototype-form label { display:grid; gap:4px; font-weight:600; }
+.prototype-form :is(input,select,textarea),.prototype-search { box-sizing:border-box; width:100%; min-height:34px; border:1px solid var(--line); border-radius:7px; padding:6px 8px; background:white; color:var(--ink); }
+.prototype-search { max-width:360px; }
+.prototype-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.prototype-chat { min-height:200px; padding:10px; display:grid; gap:8px; }
+.prototype-chat p { padding:10px; background:var(--paper); border-radius:7px; overflow-wrap:anywhere; }
+.prototype-chat .prototype-form { padding:0; }
+:root { font-family:'Segoe UI',Arial,sans-serif; }
+body,button,input,select,textarea { font-family:inherit; }
+@media (pointer:coarse) { .agent-studio .btn.studio-icon-button,.agent-studio .studio-card-actions .btn.studio-version-button { min-width:44px; min-height:44px; } .agent-studio .studio-card-actions .btn.studio-icon-button { flex-basis:44px; } .agent-studio .studio-field :is(input,select,textarea),.prototype-form :is(input,select,textarea),.prototype-search,.agent-studio .studio-role-filter { min-height:44px; } }
