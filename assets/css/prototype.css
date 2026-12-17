@@ -55,3 +55,5 @@ body,button,input,select,textarea { font-family:inherit; }
 .profile-version-select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:7px;min-height:30px;padding:4px 8px;max-width:155px}.studio-profile-hero .studio-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(pointer:coarse){.profile-version-select{min-height:44px}}
 
 .profile-version-badge{white-space:nowrap}.version-choice{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;cursor:pointer}.version-choice input{accent-color:var(--green)}
+
+.model-fields{max-width:620px;gap:12px}.model-fields select,.model-fields input,.model-fallback-row select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:34px;background:white;max-width:100%}.model-fallback-row{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px;border:1px solid var(--line);border-radius:6px}.model-fallback-row select{flex:1;min-width:0}.model-fields small{display:block;font-size:12px}
