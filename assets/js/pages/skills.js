@@ -4,7 +4,41 @@ const skillSlug=x=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x)&&x.length<=64;
 const skillSave='<button class="btn primary" type="submit">'+saveIcon+'Save changes</button>';
 const roleFields=s=>'<fieldset class="skill-role-fields"><legend>Applicable roles</legend><label class="skill-role-option"><input type="checkbox" data-all-roles '+(!skillRoles(s).length?"checked":"")+'>All roles</label><div class="skill-role-grid">'+roles.map(r=>'<label class="skill-role-option"><input type="checkbox" name="skill-role" value="'+r+'" '+(skillRoles(s).includes(r)?"checked":"")+'>'+roleLabel(r)+'</label>').join("")+'</div></fieldset>';
 function wireRoles(host){const all=host.querySelector("[data-all-roles]"),choices=[...host.querySelectorAll('[name="skill-role"]')];function sync(){choices.forEach(c=>c.disabled=all.checked)}all.onchange=()=>{if(all.checked)choices.forEach(c=>c.checked=false);sync()};sync();return ()=>all.checked?[]:choices.filter(c=>c.checked).map(c=>c.value)}
-function skillDialog(s,done){const dialog=document.querySelector("#skill-dialog");dialog.innerHTML='<form class="studio-form"><div class="studio-dialog-heading"><h2 id="skill-dialog-title">'+ (s?"Edit skill":"Add skill")+'</h2></div><div class="studio-field"><label for="skill-name">Name</label><input id="skill-name" required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="'+esc(s?.name||"")+'" '+(s?"readonly":"")+'><small>'+(s?"Skill name is fixed. Edit the version description in Versions.":"Lowercase letters, numbers and hyphens.")+'</small></div>'+(s?"":'<div class="studio-field"><label for="skill-desc">Description</label><textarea id="skill-desc" required maxlength="1024" rows="3"></textarea></div>')+roleFields({roles:s?.roles||[]})+'<div class="studio-footer"><button type="button" class="btn" id="cancel-skill">Cancel</button>'+skillSave.replace("Save changes",s?"Save changes":"Add skill")+'</div><p role="status" id="skill-error"></p></form>';const getRoles=wireRoles(dialog);dialog.querySelector("#cancel-skill").onclick=()=>dialog.close();dialog.querySelector("form").onsubmit=e=>{e.preventDefault();const name=dialog.querySelector("#skill-name").value.trim(),description=dialog.querySelector("#skill-desc")?.value.trim()||"";if(!skillSlug(name)||(!s&&!description))return;const chosen=getRoles();if(!chosen.length&&!dialog.querySelector("[data-all-roles]").checked){dialog.querySelector("#skill-error").textContent="Select at least one role or All roles.";return}const d=readSkills();if(!s&&d.skills.some(x=>x.name===name)){dialog.querySelector("#skill-error").textContent="Name already exists.";return}if(s){Object.assign(d.skills.find(x=>x.id===s.id),{roles:chosen})}else d.skills.push({id:crypto.randomUUID(),name,description,roles:chosen,enabled:true,versions:[{number:1,status:"Draft",description,instructions:"",resources:[]}]});db.write(d);dialog.close();done()};dialog.showModal()}
+function renameSkillReferences(data,oldName,newName){
+ if(oldName===newName)return;
+ // Skill IDs remain stable. Migrate only older name-based selections and grants.
+ for(const a of data.agents||[]){
+   const legacy=a.config?.Skills;
+   if(legacy){const names=splitItems(legacy["Available skills"]);if(names.includes(oldName))legacy["Available skills"]=[...new Set(names.map(x=>x===oldName?newName:x))].join(", ")}
+ }
+ for(const employee of data.employees||[]){
+   const grants=employee.agent?.grants;
+   if(Array.isArray(grants?.Skills))grants.Skills=[...new Set(grants.Skills.map(x=>x===oldName?newName:x))];
+ }
+}
+function skillDialog(s,done){
+ const dialog=document.querySelector("#skill-dialog");
+ dialog.innerHTML='<form class="studio-form"><div class="studio-dialog-heading"><h2 id="skill-dialog-title">'+(s?"Edit skill":"Add skill")+'</h2></div><div class="studio-field"><label for="skill-name">Name</label><input id="skill-name" required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="'+esc(s?.name||"")+'"><small>Lowercase letters, numbers and hyphens.</small></div><div class="studio-field"><label for="skill-desc">Description</label><textarea id="skill-desc" required maxlength="1024" rows="3">'+esc(s?.description||"")+'</textarea>'+(s?'<small>Profile description. Edit SKILL.md content in Versions.</small>':"")+'</div>'+roleFields({roles:s?.roles||[]})+'<div class="studio-footer"><button type="button" class="btn" id="cancel-skill">Cancel</button>'+skillSave.replace("Save changes",s?"Save changes":"Add skill")+'</div><p role="status" id="skill-error"></p></form>';
+ const getRoles=wireRoles(dialog);
+ dialog.querySelector("#cancel-skill").onclick=()=>dialog.close();
+ dialog.querySelector("form").onsubmit=e=>{
+   e.preventDefault();
+   const name=dialog.querySelector("#skill-name").value.trim(),description=dialog.querySelector("#skill-desc").value.trim(),error=dialog.querySelector("#skill-error");
+   if(!skillSlug(name)||!description){error.textContent="Enter a valid name and description.";return}
+   const chosen=getRoles();
+   if(!chosen.length&&!dialog.querySelector("[data-all-roles]").checked){error.textContent="Select at least one role or All roles.";return}
+   const d=readSkills();
+   if(d.skills.some(x=>x.id!==s?.id&&x.name===name)){error.textContent="Name already exists.";return}
+   if(s){
+     const item=d.skills.find(x=>x.id===s.id);
+     if(!item){error.textContent="Skill no longer exists.";return}
+     renameSkillReferences(d,item.name,name);
+     Object.assign(item,{name,description,roles:chosen});
+   }else d.skills.push({id:crypto.randomUUID(),name,description,roles:chosen,enabled:true,versions:[{number:1,status:"Draft",description,instructions:"",resources:[]}]});
+   db.write(d);dialog.close();done();
+ };
+ dialog.showModal();
+}
 function roster(){const data=readSkills().skills;render("Skills","Reusable agent expertise",'<section class="studio-roster" aria-labelledby="skill-roster-heading"><div class="studio-group-heading skill-toolbar"><h2 id="skill-roster-heading">Workspace Skills</h2><div class="studio-roster-controls"><input id="skill-search" class="roster-search" type="search" placeholder="Search skills…" aria-label="Search skills"><select id="skill-role-filter" class="studio-role-filter" aria-label="Filter skills by role"><option value="">All roles</option>'+roles.map(r=>'<option value="'+r+'">'+roleLabel(r)+'</option>').join("")+'</select></div></div><ul class="studio-card-grid" id="skill-list" role="list"></ul></section><dialog class="studio-profile-dialog" id="skill-dialog" aria-labelledby="skill-dialog-title"></dialog>');document.querySelector(".studio-roster-header .panelhead").insertAdjacentHTML("beforeend",'<button class="btn primary studio-icon-button" id="add-skill" title="Add skill" aria-label="Add skill">'+icon("plus")+'</button>');const draw=()=>{const q=document.querySelector("#skill-search").value.trim().toLowerCase(),role=document.querySelector("#skill-role-filter").value;document.querySelector("#skill-list").innerHTML=data.filter(s=>(!role||skillApplies(s,role))&&(s.name+" "+s.description+" "+skillRoleLabel(s)).toLowerCase().includes(q)).map(s=>{const id=encodeURIComponent(s.id),status=s.enabled?"Active":"Disabled",v=activeSkill(s);return '<li class="panel studio-agent-card"><div class="studio-person"><span class="studio-icon">'+icon("memory")+'</span><div><h3><a href="skill-profile.html?id='+id+'">'+esc(s.name)+'</a></h3><p class="studio-card-role skill-card-roles" title="'+esc(skillRoleLabel(s))+'">'+esc(skillRoleLabel(s))+'</p></div></div><span class="studio-pill" data-status="'+status+'">'+status+'</span><div class="studio-card-footer"><span class="studio-model-badge">'+s.versions.length+' version'+(s.versions.length===1?"":"s")+'</span><div class="studio-card-actions"><a class="btn studio-version-button" href="skill-profile.html?id='+id+'&section=Versions" aria-label="Manage versions" title="Manage versions">'+icon("versions")+'<span>'+(v?"v"+v.number:"Draft")+'</span></a><a class="btn studio-icon-button" href="skill-profile.html?id='+id+'" aria-label="View skill" title="View skill">'+icon("eye")+'</a></div></div></li>'}).join("")||'<li class="panel studio-empty">No skills found.</li>'};document.querySelector("#skill-search").oninput=draw;document.querySelector("#skill-role-filter").onchange=draw;document.querySelector("#add-skill").onclick=()=>skillDialog(null,roster);draw()}
 
 const params=new URLSearchParams(location.search);
@@ -32,7 +66,7 @@ function profile(){
    if(!s.enabled||!target.instructions.trim()||!(target.description??s.description).trim()){alert("Enable the skill and complete its description and instructions before activation.");return}
    if(confirm("Activate version "+target.number+"?"))update(item=>{
      item.versions.forEach(x=>{if(x.status==="Active")x.status="Archived";if(x.number===target.number)x.status="Active"});
-     item.description=target.description??item.description;selected=target.number;notice="Version activated.";
+     selected=target.number;notice="Version activated.";
    })
  }
  function remove(target){
@@ -50,7 +84,7 @@ function profile(){
  const panel=(html)=>'<section class="panel studio-profile-panel skill-panel">'+html+'</section>';
  const feedback=()=>notice?'<p class="skill-feedback" role="status">'+esc(notice)+'</p>':"";
  if(section==="Overview"){
-   host.innerHTML=panel(heading("Overview")+'<div class="skill-about"><h3>Description</h3><p>'+esc(visible.description||s.description||"No description added.")+'</p></div><dl class="skill-summary"><div><dt>Publication</dt><dd>'+(active?"Published":"Not published")+'</dd></div><div><dt>Versions</dt><dd>'+s.versions.length+'</dd></div><div><dt>Resources</dt><dd>'+(visible.resources||[]).length+'</dd></div></dl><div class="skill-about"><h3>Applicable roles</h3><p>'+esc(skillRoleLabel(s))+'</p></div><div class="skill-overview-links"><button class="btn" data-go="Skill">View skill</button><button class="btn" data-go="Resources">View resources</button><button class="btn" data-go="Versions">Manage versions</button></div>');
+   host.innerHTML=panel(heading("Overview")+'<div class="skill-about"><h3>Description</h3><p>'+esc(s.description||"No description added.")+'</p></div><dl class="skill-summary"><div><dt>Publication</dt><dd>'+(active?"Published":"Not published")+'</dd></div><div><dt>Versions</dt><dd>'+s.versions.length+'</dd></div><div><dt>Resources</dt><dd>'+(visible.resources||[]).length+'</dd></div></dl><div class="skill-about"><h3>Applicable roles</h3><p>'+esc(skillRoleLabel(s))+'</p></div><div class="skill-overview-links"><button class="btn" data-go="Skill">View skill</button><button class="btn" data-go="Resources">View resources</button><button class="btn" data-go="Versions">Manage versions</button></div>');
    host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));return
  }
  if(section==="Skill"){
