@@ -16,7 +16,11 @@ function drawProfile(){
  let selectedVersion=published?"active":"draft";
  let content=workspace;
  const versioned=new Set(["Instructions","Models","Skills","Tools","Knowledge","Workflows","Collaboration","Context","Memory","Runtime","Guardrails"]);
- function prepareVersion(name){workspace.innerHTML="";content=workspace;if(!versioned.has(name))return;const number=Number(a.version)||0;workspace.innerHTML='<div class="panel version-context"><span class="version-context-label">'+icon("versions")+'<label for="workspace-version">Version</label></span><select id="workspace-version">'+(published?'<option value="active">v'+number+' — Active</option>':"")+'<option value="draft">v'+(published?number+1:Math.max(1,number))+' — Draft</option></select><span class="version-context-status"></span></div><div class="version-module-content"></div>';const select=workspace.querySelector("select");select.value=selectedVersion;select.onchange=()=>{selectedVersion=select.value;show(name)};workspace.querySelector(".version-context-status").textContent=selectedVersion==="active"?"Read-only":"Draft workspace";content=workspace.querySelector(".version-module-content");}
+ const number=Number(a.version)||0;
+ const actions=document.querySelector(".studio-profile-hero .studio-row-actions");
+ actions.insertAdjacentHTML("afterbegin",'<label class="sr-only" for="workspace-version">Agent version</label><select class="profile-version-select" id="workspace-version">'+(published?'<option value="active">v'+number+' — Active</option>':"")+'<option value="draft">v'+(published?number+1:Math.max(1,number))+' — Draft</option></select>');
+ const select=actions.querySelector("#workspace-version");select.value=selectedVersion;select.onchange=()=>{selectedVersion=select.value;show(selectedModule)};
+ function prepareVersion(name){workspace.innerHTML="";content=workspace;}
 
  function show(name){selectedModule=name;const current=Array.from(grid.querySelectorAll("[data-module]")).find(b=>b.dataset.module===name);if(current?.closest("details"))current.closest("details").open=true;grid.querySelectorAll("[data-module]").forEach(b=>b.setAttribute("aria-current",b.dataset.module===name?"page":"false"));const m=modules.find(x=>x[1]===name);prepareVersion(name);
  const assigned=db.read().employees.filter(e=>e.agent?.definition===id);
